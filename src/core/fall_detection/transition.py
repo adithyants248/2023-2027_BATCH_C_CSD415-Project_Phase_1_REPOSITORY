@@ -188,7 +188,12 @@ class TransitionEvidence:
         dt = now - previous[0]
         if step["hip_down"] * scale / dt >= .02 and step["shoulder_down"] * scale / dt >= .02:
             self.moving_times.append(now)
-        persistent = len(self.moving_times) >= 3 and self.moving_times[-1] - self.moving_times[0] >= self.EVIDENCE_SECONDS
+        # Count descent intervals, not just endpoints: two measured steps already
+        # require three poses. At 3-5 FPS a rapid descent can finish in those two
+        # steps; requiring a third moving step rejects it once the person is still.
+        # The elapsed span, changed endpoint and anti-jump coherence checks remain
+        # mandatory; one displacement followed by repeated frames cannot qualify.
+        persistent = len(self.moving_times) >= 2 and self.moving_times[-1] - self.moving_times[0] >= self.EVIDENCE_SECONDS
         # Net displacement must dominate oscillation, and no single step may
         # account for most of the motion (jump followed by stillness/jitter).
         coherent = (changes["hip_distance"] >= .75 * self.hip_path

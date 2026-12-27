@@ -47,6 +47,7 @@ class CameraSourceTests(unittest.TestCase):
         source = self.source('clip.mp4')
         source.pose.return_value = []
         source.inference = Mock(buffers={})
+        source.inference.update.return_value = {}
         list(source.read()[1]); list(source.read()[1])
         self.assertEqual(source.inference.update.call_args_list[0].kwargs, {'timestamp': 0})
         self.assertEqual(source.inference.update.call_args_list[1].kwargs, {'timestamp': 1 / 30})
@@ -56,6 +57,7 @@ class CameraSourceTests(unittest.TestCase):
         source.tracker = Mock()
         source.tracker.track.return_value = [{'track_id': 2, 'keypoints': pose(), 'bbox': (0,0,60,120), 'confidence': .8}]
         source.inference = Mock(buffers={1: object()})
+        source.inference.update.return_value = {}
         with patch('src.core.fall_detection.camera.time.monotonic', return_value=12):
             list(source.read()[1])
         source.inference.expire_absent.assert_called_once_with({2}, 12)

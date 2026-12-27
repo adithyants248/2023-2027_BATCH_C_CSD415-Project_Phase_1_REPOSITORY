@@ -62,6 +62,46 @@ class FakeSource:
 
 
 class CameraIntegrationTests(unittest.TestCase):
+    def test_invalid_camera_pose_is_visible_without_a_fabricated_score(self):
+        from test_live_safety import pipeline
+        p = pipeline()
+        result = p.update(0, timestamp=0)
+        result['pose_quality'] = dict(valid=False, reason='core_keypoints_clipped_or_missing',
+                                      frame_width=640, frame_height=480,
+                                      minimum_core_confidence=None)
+        source = FakeSource([result])
+        with TestClient(self.app(source)) as client:
+            eventually(lambda: self.application.state.camera.status()['camera_status'] == 'running')
+            status = client.get('/api/system/status').json()
+            self.assertEqual(status['diagnostics']['pose_quality'], result['pose_quality'])
+            self.assertIsNone(status['diagnostics']['fall_probability'])
+            self.assertIn('Keep shoulders and hips fully inside', status['message'])
+            self.assertEqual(client.get('/api/falls').json(), [])
+
+    def test_sparse_descent_delivers_one_fresh_non_demo_event(self):
+        # Synthetic poses and fixed model probability; real inference orchestration,
+        # verifier, worker delivery, repository and HTTP serialization.
+        from test_live_safety import pipeline
+        from test_sparse_descent import run_episode
+        results = list(run_episode(pipeline(), .25))
+        source = FakeSource(results, eof=True)
+        with TestClient(self.app(source)) as client:
+            eventually(lambda: source.closed.is_set())
+            events = client.get('/api/falls').json()
+            self.assertEqual(len(events), 1)
+            event = events[0]
+            self.assertFalse(event['simulated'])
+            self.assertEqual(event['status'], 'ALERT_SENT')
+            payloads = [r['event'] for r in results if r['event']]
+            self.assertEqual(len(payloads), 1)
+            self.assertEqual(event['event_id'], payloads[0]['event_id'])
+            self.assertEqual(client.get('/api/falls').json(), events)
+            status = client.get('/api/system/status').json()
+            self.assertEqual(status['pending_events'], 0)
+            self.assertEqual(status['latched_events'], 1)
+            self.assertFalse(status['diagnostics']['event_created'])
+            self.assertEqual(status['diagnostics']['reason'], 'awaiting_reset')
+
     def test_real_inference_transition_diagnostics_reach_status(self):
         from test_live_safety import pipeline, step
         pipeline_instance = pipeline()

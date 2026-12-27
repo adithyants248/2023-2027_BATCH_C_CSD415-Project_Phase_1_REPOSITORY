@@ -152,7 +152,7 @@ class CameraWorker:
                     with self._lock:
                         self._diagnostics = {key: result.get(key) for key in (
                             "buffer_frames", "warmup", "temporal_ready", "transition_supported",
-                            "transition_diagnostics",
+                            "transition_diagnostics", "pose_quality",
                             "observation_interval_seconds", "inference_seconds",
                             "person_detected", "fall_probability", "fall_threshold", "state", "reason")}
                         self._diagnostics["event_created"] = result.get("event") is not None
@@ -168,7 +168,15 @@ class CameraWorker:
                 with self._lock:
                     self._frames += 1
                     self._last_frame_at = datetime.now(timezone.utc)
-                self._set_state("running", "Processing camera/video frames. Model warmup requires 60 frames.")
+                quality = self._diagnostics.get("pose_quality") or {}
+                if quality and not quality["valid"]:
+                    message = ("Pose unavailable: " + quality["reason"] +
+                               ". Keep shoulders and hips fully inside the frame; check visibility.")
+                elif self._diagnostics.get("warmup"):
+                    message = f"Model warming up: {self._diagnostics.get('buffer_frames', 0)}/60 observations."
+                else:
+                    message = "Processing camera/video frames. Check transition and verifier diagnostics."
+                self._set_state("running", message)
         except CameraUnavailable:
             self._set_state("unavailable", "Camera/video unavailable. Check the source; demo remains available.")
             logger.exception("Camera/video source unavailable")

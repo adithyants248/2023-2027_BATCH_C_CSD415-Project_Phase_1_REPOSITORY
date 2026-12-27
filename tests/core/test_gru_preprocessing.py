@@ -246,6 +246,12 @@ class GRUPreprocessingTests(unittest.TestCase):
         self.assertEqual(probability.shape, (1, 1))
         self.assertTrue(np.isfinite(probability).all())
         self.assertTrue(0 <= probability[0, 0] <= 1)
+        # The live single-batch adapter preserves saved Keras predictions;
+        # neither the execution change nor discarded startup priming alters weights.
+        samples = np.load(ROOT / "colab_reference/X_test.npy")[[0, 10, 30]]
+        expected = pipeline.model.model.predict(samples, verbose=0)
+        actual = np.concatenate([pipeline.model.predict(sample[None]) for sample in samples])
+        np.testing.assert_allclose(actual, expected, rtol=1e-5, atol=1e-6)
 
 
 if __name__ == "__main__":
