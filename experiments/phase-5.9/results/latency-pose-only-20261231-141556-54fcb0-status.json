@@ -1,0 +1,12 @@
+{
+  "mode": "pose-only",
+  "video": "[external GuardianEye checkout]\\data\\processed\\mp4\\caucafall-s09-pick-up-object.mp4",
+  "output_csv": "experiments/\phase-5.9\\results\\latency-pose-only-20261231-141556-54fcb0.csv",
+  "timeout_seconds": 180.0,
+  "wall_seconds": 5481.016,
+  "timed_out": true,
+  "return_code": 1,
+  "metadata_and_final_event": [],
+  "log_path": "experiments/\phase-5.9\\results\\latency-pose-only-20261231-141556-54fcb0.log",
+  "log_tail": ""
+}

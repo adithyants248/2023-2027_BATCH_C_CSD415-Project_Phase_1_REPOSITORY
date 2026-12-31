@@ -1,39 +1,50 @@
-venv/
-__pycache__/
-*.pyc
-.env
-tmp/flutter-sdk/
-tmp/flutter-sdk.zip
-tmp/flutter-releases.json
-tmp/pub-cache/
-tmp/android-sdk/
-tmp/gradle-home/
-tmp/android-tools.zip
-tmp/android-install*.log
-tmp/mobile-pub-get.log
+# Frontend
+frontend/node_modules/
+frontend/dist/
 
-# Local Python environment
-.venv/
-venv/
+# Backend
+backend/.venv/
+backend/.tmp/
+backend/__pycache__/
+backend/*.py[cod]
+backend/data/*.db
+backend/data/*.db-shm
+backend/data/*.db-wal
+backend/data/videos/
+backend/data/processing/
 
-# Temporary SDKs and downloads
-tmp/
+# Isolated GuardianEye inference runtime (machine-local)
+ai_runtime/.venv/
+ai_runtime/.tmp/
+ai_runtime/guardianeye.local.yaml
+ai_runtime/*.pt
+ai_runtime/*.pth
+ai_runtime/*.onnx
 
-# Generated output
-output/
-
-# Python cache
-__pycache__/
-*.py[cod]
-.pytest_cache/
-
-# Flutter generated files
-mobile/.dart_tool/
-mobile/build/
-mobile/.flutter-plugins
-mobile/.flutter-plugins-dependencies
-
-# Local secrets
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Python cache and temporary files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Temporary runtime files
+**/.tmp/
+*.tmp
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3

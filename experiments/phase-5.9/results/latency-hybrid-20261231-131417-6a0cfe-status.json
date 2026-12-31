@@ -1,0 +1,14 @@
+{
+  "mode": "hybrid",
+  "video": "[external GuardianEye checkout]\\data\\processed\\mp4\\caucafall-s09-pick-up-object.mp4",
+  "output_csv": "experiments/\phase-5.9\\results\\latency-hybrid-20261231-131417-6a0cfe.csv",
+  "timeout_seconds": 180.0,
+  "wall_seconds": 66.607,
+  "timed_out": false,
+  "return_code": 0,
+  "metadata_and_final_event": [
+    "{\"type\": \"metadata\", \"mode\": \"hybrid\", \"video\": \"E:\\\\external GuardianEye checkout\\\\GuardianEye\\\\data\\\\processed\\\\mp4\\\\caucafall-s09-pick-up-object.mp4\", \"source_fps\": 20.0, \"target_fps\": 16.0, \"logical_cpus\": 8, \"torch_threads\": 1, \"opencv_threads\": 1, \"video_classifier_loaded\": true, \"process_id\": 22652}",
+    "{\"type\": \"complete\", \"frames\": 176}"
+  ],
+  "stderr_tail": ""
+}

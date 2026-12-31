@@ -1,0 +1,14 @@
+activity,expected_result,actual_result,pose_score,cnn_lstm_score,fusion_result,event_state,confirmation_seconds,alert_generated,assessment,notes
+Standing still,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Walking,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Sitting down normally,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Standing up from a chair,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Sitting for an extended period,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Lying down normally,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Bending down,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Picking up an object,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Turning around,Normal,Not tested,,,,,,,Not tested,Requires user webcam session
+Walking out of and back into camera frame,Normal or Uncertain during absence,Not tested,,,,,,,Not tested,Requires user webcam session
+Controlled forward fall on a soft surface,Possible fall then temporally verified result,Not tested,,,,,,,Not tested,Do not perform without a safe mattress and another person present
+Controlled backward fall on a soft surface,Possible fall then temporally verified result,Not tested,,,,,,,Not tested,Do not perform without a safe mattress and another person present
+Controlled sideways fall on a soft surface,Possible fall then temporally verified result,Not tested,,,,,,,Not tested,Do not perform without a safe mattress and another person present

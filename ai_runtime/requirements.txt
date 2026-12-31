@@ -1,0 +1,9 @@
+# Install the CPU-only PyTorch pair first using the official CPU wheel index:
+# uv pip install --python .venv/Scripts/python.exe torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu
+# Then install these direct GuardianEye pose/GRU runtime dependencies.
+ultralytics==8.4.228
+lap==0.5.14
+opencv-python==5.1.0.95
+numpy==2.6.0
+pydantic==2.14.4
+PyYAML==6.0.5
