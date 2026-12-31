@@ -19,7 +19,6 @@ from app.db.session import Base, enable_sqlite_foreign_keys, ensure_analysis_pro
 from app.models import AnalysisHistory, Hospital, User
 from app.routers.auth import current_user
 from app.routers.analysis import upload
-from app.schemas import AnalysisHistoryResponse
 from app.services.video_processing import VideoProcessingError, process_video
 from starlette.datastructures import UploadFile
 
@@ -160,6 +159,9 @@ class VideoProcessingTests(unittest.TestCase):
                     result = asyncio.run(upload(valid, user, db))
                 self.assertEqual(result.prediction_type, "ai")
                 self.assertEqual(result.label, "Uncertain")
+                self.assertIsNone(result.confidence)
+                self.assertIsNone(result.analysis_id)
+                self.assertIn("No normal/fall classification was made", result.note)
                 ai_video.assert_called_once()
                 self.assertEqual(ai_video.call_args.args[1:], (0.7, 2.5))
                 self.assertEqual(result.processing.extracted_frame_count, 3)
@@ -169,25 +171,7 @@ class VideoProcessingTests(unittest.TestCase):
 
                 with Session() as db:
                     record = db.scalar(select(AnalysisHistory))
-                    self.assertEqual(record.source_filename, "safe-name.avi")
-                    self.assertEqual(record.processing_details["video"]["extracted_frame_count"], 3)
-                    self.assertEqual(record.processing_details["inference"]["state"], "insufficient_valid_temporal_data")
-                    self.assertEqual(record.processing_details["inference"]["inference_config"]["gru_score_threshold"], 0.7)
-                    self.assertEqual(record.processing_details["inference"]["inference_config"]["temporal_persistence_seconds"], 2.5)
-                    self.assertEqual(record.processing_details["inference"]["inference_config"]["target_sampling_fps"], 16.0)
-                    self.assertEqual(record.processing_status, "completed")
-                    history_response = AnalysisHistoryResponse(
-                        id=record.id,
-                        source_filename=record.source_filename,
-                        analysis_type=record.analysis_type,
-                        prediction_result=record.prediction_result,
-                        confidence=record.confidence,
-                        processing_status=record.processing_status,
-                        processing_details=record.processing_details,
-                        model=record.model_name,
-                        created_at=record.created_at,
-                    )
-                    self.assertEqual(history_response.processing_details["video"]["status"], "completed")
+                    self.assertIsNone(record)
         finally:
             engine.dispose()
 

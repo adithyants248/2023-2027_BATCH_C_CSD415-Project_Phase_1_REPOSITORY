@@ -53,15 +53,25 @@ class AIWorkerClient:
             if self.process is not None and self.process.poll() is None:
                 return
             if not self.python.is_file():
-                self.last_error = f"AI Python environment not found: {self.python}"
+                self.last_error = (
+                    f"AI Python environment not found at {self.python}. "
+                    "Create ai_runtime/.venv and install the AI runtime dependencies."
+                )
                 return
-            if (
-                not self.script.is_file()
-                or not self.config.is_file()
-                or self.guardian_root is None
-                or not self.guardian_root.is_dir()
-            ):
-                self.last_error = "AI worker, local config, or GuardianEye source is unavailable"
+            if not self.script.is_file():
+                self.last_error = f"AI worker script is missing: {self.script}"
+                return
+            if self.guardian_root is None:
+                self.last_error = "SDAI_GUARDIANEYE_ROOT is not set in the backend process environment"
+                return
+            if not self.guardian_root.is_dir():
+                self.last_error = f"GuardianEye checkout does not exist: {self.guardian_root}"
+                return
+            if not self.config.is_file():
+                self.last_error = (
+                    f"GuardianEye runtime config is missing: {self.config}. "
+                    "Create it from the local GuardianEye config and set fallback_model_name to null."
+                )
                 return
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
                 probe.bind((self.host, 0))
@@ -102,6 +112,13 @@ class AIWorkerClient:
         headers: dict[str, str] | None = None,
         timeout: float = 1.0,
     ) -> dict:
+        if self.process is None:
+            raise AIWorkerError(503, self.last_error or "AI inference worker has not started")
+        if self.process.poll() is not None:
+            raise AIWorkerError(
+                503,
+                self.last_error or f"AI inference worker exited with code {self.process.returncode}",
+            )
         request_headers = {"Content-Type": content_type, "Connection": "close"}
         if path != "/health":
             request_headers["X-Sookshma-Worker-Token"] = self.token
@@ -138,12 +155,15 @@ class AIWorkerClient:
         except AIWorkerError:
             return {"status": "initializing", "detail": "Loading local YOLO, GRU and CNN-LSTM checkpoints"}
 
-    def ensure_ready(self, timeout: float = 25.0) -> dict:
+    def ensure_ready(self, timeout: float = 25.0, require_video: bool = False) -> dict:
         self.start()
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             status = self.status()
             if status.get("status") == "ready":
+                if require_video and status.get("video_classifier") != "ready":
+                    detail = status.get("video_detail") or "CNN-LSTM checkpoint did not load"
+                    raise AIWorkerError(503, f"GuardianEye CNN-LSTM is unavailable: {detail}")
                 return status
             if status.get("status") == "unavailable":
                 raise AIWorkerError(503, status.get("detail", "AI inference is unavailable"))
@@ -172,6 +192,10 @@ class AIWorkerClient:
         return self._request("DELETE", f"/sessions/{session_id}", timeout=2.0)
 
     def analyze_video(self, video: bytes, threshold: float, verification_seconds: float) -> dict:
+        # Worker startup is asynchronous during FastAPI lifespan. Wait here so
+        # a valid upload is not mistaken for missing inference just because
+        # the model process has not finished loading yet.
+        self.ensure_ready(timeout=120.0, require_video=True)
         return self._request(
             "POST",
             "/analyze-video",

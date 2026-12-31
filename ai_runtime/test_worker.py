@@ -47,7 +47,7 @@ class GuardianRuntimeSmokeTests(unittest.TestCase):
         self.assertIsNone(self.config.pose.fallback_model_name)
         self.assertEqual(self.runtime.models.pose_adapter.device, "cpu")
         self.assertEqual(self.runtime.models.sequence_model.device, "cpu")
-        self.assertTrue(Path(self.config.pose.checkpoint).is_file())
+        self.assertTrue(resolve_path(self.config.pose.checkpoint).is_file())
         self.assertTrue(resolve_path(self.config.pose.sequence_model_path).is_file())
         self.assertIsNotNone(self.runtime.models.video_classifier)
         self.assertEqual(self.runtime.models.video_classifier.device, "cpu")

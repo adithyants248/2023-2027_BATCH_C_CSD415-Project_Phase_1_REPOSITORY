@@ -1,4 +1,4 @@
-from datetime import timezone
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -50,6 +50,29 @@ def save_ai_video_analysis(
     confidence = float(score) if score is not None else None
     if confidence is not None and not 0 <= confidence <= 1:
         raise ValueError("AI worker returned an invalid model score")
+    if confidence is None:
+        # The persistence schema requires a numeric confidence. Do not store a
+        # made-up zero for unavailable/insufficient inference as if it were a
+        # model score; return an explicit no-score result without a DB row.
+        detail = inference.get("error")
+        state = inference.get("state", "insufficient_valid_temporal_data")
+        note = (
+            f"Inference unavailable: {detail}. No normal/fall classification was made."
+            if detail
+            else f"No valid model score was produced ({state}). No normal/fall classification was made."
+        )
+        return PredictionResult(
+            analysis_id=None,
+            label="Uncertain",
+            confidence=None,
+            model="GuardianEye inference unavailable" if detail else "GuardianEye inference produced no score",
+            source=source[:255],
+            created_at=datetime.now(timezone.utc),
+            note=note,
+            prediction_type="ai",
+            processing=processing,
+            inference=inference,
+        )
     settings = flatten_settings(ensure_user_settings(db, user.id))
     history = save_analysis_and_alert(
         db=db,
@@ -57,7 +80,7 @@ def save_ai_video_analysis(
         source_filename=source[:255],
         analysis_type="upload",
         label=label,
-        confidence=confidence if confidence is not None else 0.0,
+        confidence=confidence,
         model_name=(
             "GuardianEye Hybrid"
             if inference.get("fusion_method") == "meta"
@@ -74,16 +97,25 @@ def save_ai_video_analysis(
         label=label,
         confidence=confidence,
         model=(
-            "GuardianEye YOLO + Skeleton GRU + CNN-LSTM fusion"
-            if inference.get("fusion_method") == "meta"
-            else "GuardianEye YOLO + Skeleton GRU (CNN-LSTM unavailable or warming up)"
+            "GuardianEye inference unavailable"
+            if inference.get("state") == "inference_unavailable"
+            else (
+                "GuardianEye YOLO + Skeleton GRU + CNN-LSTM fusion"
+                if inference.get("fusion_method") == "meta"
+                else "GuardianEye YOLO + Skeleton GRU (CNN-LSTM unavailable or warming up)"
+            )
         ),
         source=source[:255],
         created_at=history.created_at.replace(tzinfo=timezone.utc),
         note=(
             f"Local GuardianEye inference with temporal verification; branches: {', '.join(inference.get('contributing_branches', [])) or 'none'}. Model scores are not clinical probabilities."
             if label != "Uncertain"
-            else f"Insufficient valid inference data: {inference.get('state', 'unknown reason')}. No normal/fall classification was made."
+            else (
+                f"Inference unavailable: {inference.get('error', 'worker did not become ready')}. "
+                "No normal/fall classification was made."
+                if inference.get("state") == "inference_unavailable"
+                else f"Insufficient valid inference data: {inference.get('state', 'unknown reason')}. No normal/fall classification was made."
+            )
         ),
         prediction_type="ai",
         processing=processing,

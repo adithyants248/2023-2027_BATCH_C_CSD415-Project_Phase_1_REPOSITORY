@@ -73,6 +73,7 @@ async def upload(
                 )
             )
         except AIWorkerError as error:
+            logger.warning("GuardianEye video inference is unavailable: %s", error)
             inference = {
                 "label": "Uncertain",
                 "state": "inference_unavailable",
