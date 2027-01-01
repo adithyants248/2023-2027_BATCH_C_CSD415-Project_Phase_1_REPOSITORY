@@ -131,6 +131,31 @@ class PersistenceTests(unittest.TestCase):
                 "today_normal": 0,
             })
 
+    def test_confirmed_alert_filter_includes_upload_and_live_ai_but_excludes_mock(self):
+        cases = (
+            ("upload-fall.mp4", "upload", "GuardianEye Hybrid"),
+            ("live:session:event", "live", "GuardianEye Hybrid"),
+            ("Falling.mp4", "demo", "mock-fusion-v1"),
+        )
+        with self.Session() as db:
+            user = db.get(User, self.user_id)
+            for source, analysis_type, model in cases:
+                save_analysis_and_alert(
+                    db,
+                    user,
+                    source,
+                    analysis_type,
+                    "Fall",
+                    0.91,
+                    model,
+                    True,
+                )
+
+        with self.Session() as db:
+            alerts = list_alert_records(db, self.user_id, confirmed_only=True)
+
+        self.assertEqual({alert.source_reference for alert in alerts}, {"upload-fall.mp4", "live:session:event"})
+
     def test_user_settings_are_separate(self):
         with self.Session() as db:
             second_user = User(

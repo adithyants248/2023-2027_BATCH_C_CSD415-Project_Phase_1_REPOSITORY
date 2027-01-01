@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Select, case, func, select
+from sqlalchemy import Select, case, exists, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -82,8 +82,25 @@ def list_alert_records(
     start: datetime | None = None,
     end: datetime | None = None,
     limit: int = 100,
+    confirmed_only: bool = False,
 ) -> list[Alert]:
     query: Select = select(Alert).where(Alert.user_id == user_id)
+    if confirmed_only:
+        confirmed_analysis = exists(
+            select(AnalysisHistory.id).where(
+                AnalysisHistory.user_id == Alert.user_id,
+                AnalysisHistory.source_filename == Alert.source_reference,
+                AnalysisHistory.analysis_type.in_(("upload", "live")),
+                AnalysisHistory.prediction_result == "Fall",
+                AnalysisHistory.processing_status == "completed",
+                AnalysisHistory.model_name.like("GuardianEye%"),
+            )
+        )
+        query = query.where(
+            Alert.event_type == "Fall Detected",
+            Alert.detection_status == "fall",
+            confirmed_analysis,
+        )
     if event_type:
         query = query.where(Alert.event_type == event_type)
     if start:

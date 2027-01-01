@@ -37,7 +37,7 @@ Passwords use Argon2 through `pwdlib`. Login returns a signed JWT bearer token w
 ## API behavior
 
 - `POST /api/auth/login`, `GET /api/auth/me`
-- `GET /api/alerts` supports optional `event_type`, `start`, `end`, and `limit` query parameters.
+- `GET /api/alerts` supports optional `event_type`, `start`, `end`, and `limit` query parameters. `confirmed_only=true` returns only completed GuardianEye fall analyses from uploaded-video or live-camera flows, excluding mock demo falls.
 - `POST /api/analysis/predict` persists an explicitly mock scenario result.
 - `POST /api/analysis/upload` accepts MP4, AVI, MOV, WebM, and MKV files (subject to the local OpenCV codecs), validates and temporarily saves the stream, extracts sampled frames and metadata, returns a small set of JPEG previews, stores processing metadata with history, then removes the uploaded video and extracted frame files. Its prediction remains mock and never uses the filename to infer a fall.
 - `POST /api/monitoring/frame` requires the existing JWT bearer token and accepts one raw `image/jpeg` request body. It validates JPEG framing, dimensions, and byte size, then returns `{ "status": "accepted", "size_bytes": ..., "received_at": ... }`. Frames are decoded in memory and not stored; this endpoint does not run fall detection or create database records.

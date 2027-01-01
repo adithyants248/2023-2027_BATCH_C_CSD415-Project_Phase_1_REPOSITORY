@@ -107,7 +107,7 @@ All application routes are under `/api`. Except for login and health, routes req
 | `POST /analysis/upload` | Validate/decode an upload, then request local GuardianEye inference |
 | `GET /monitoring/status` | Worker readiness |
 | `POST /monitoring/sessions`, `POST /monitoring/frame`, `DELETE /monitoring/sessions/{id}` | Authenticated live inference lifecycle |
-| `GET /alerts` | User alert history and filters |
+| `GET /alerts` | User alert history and filters; `confirmed_only=true` restricts the feed to completed GuardianEye upload/live falls |
 | `GET /settings`, `PUT /settings` | User detection and history settings |
 
 The complete request and response schemas are available from FastAPI's `/docs` endpoint.

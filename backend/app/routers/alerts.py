@@ -20,10 +20,19 @@ def list_alerts(
     start: datetime | None = None,
     end: datetime | None = None,
     limit: int = Query(default=100, ge=1, le=100),
+    confirmed_only: bool = False,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> list[AlertResponse]:
-    records = list_alert_records(db, user.id, event_type=event_type, start=start, end=end, limit=limit)
+    records = list_alert_records(
+        db,
+        user.id,
+        event_type=event_type,
+        start=start,
+        end=end,
+        limit=limit,
+        confirmed_only=confirmed_only,
+    )
     return [
         AlertResponse(
             id=record.id,
